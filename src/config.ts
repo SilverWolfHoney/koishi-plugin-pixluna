@@ -45,6 +45,7 @@ export interface Config {
     confusion: boolean
     compress: boolean
     compressionLevel: number
+    maxSize: number
     isFlip: boolean
     flipMode: "horizontal" | "vertical" | "both"
   }
@@ -107,6 +108,13 @@ export const Config: SchemaType<Config> = Schema.intersect([
         .description("压缩等级（0-9，数值越大压缩越强）")
         .min(0)
         .max(9)
+        .step(1),
+
+      maxSize: Schema.number()
+        .default(2560)
+        .description("输出图片长边上限（像素），0 表示不限制")
+        .min(0)
+        .max(8192)
         .step(1),
 
       isFlip: Schema.boolean().default(false).description("是否启用图片翻转处理"),

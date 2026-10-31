@@ -12,6 +12,7 @@ import type {
 import { SourceProvider } from "../utils/type"
 import { shuffleArray } from "../utils/shuffle"
 import { downloadImage, USER_AGENT } from "../utils/request"
+import { shouldRejectR18 } from "../utils/r18Guard"
 import {
   createAtMessage,
   renderImageMessage,
@@ -501,6 +502,9 @@ export class PixivGetByIDProvider extends PixivBaseProvider {
   ): Promise<GeneralImageData & { data: Buffer; mimeType: string }> {
     const result = await this.getImageByPid(this.ctx, pid, page)
     if (result.status === "error") throw result.data
+    if (shouldRejectR18(result.data.raw, this.config)) {
+      throw new Error("该作品为 R18 内容，已按 isR18=false 配置拦截")
+    }
     return downloadImage(this.ctx, this.config, result.data, this)
   }
 
@@ -526,6 +530,9 @@ export class PixivGetByIDProvider extends PixivBaseProvider {
       const artwork = await this.detail(this.ctx, options.pid)
       if (!artwork) throw new Error("暂不支持 Pixiv 动图作品")
       this.checkDirect(artwork)
+      if (shouldRejectR18({ r18: artwork.restricted, tags: artwork.tags }, this.config)) {
+        throw new Error("该作品为 R18 内容，已按 isR18=false 配置拦截")
+      }
       const images: (GeneralImageData & { data: Buffer; mimeType: string })[] = []
       for (let page = 0; page < artwork.pages.length; page++) {
         await this.pause(page)

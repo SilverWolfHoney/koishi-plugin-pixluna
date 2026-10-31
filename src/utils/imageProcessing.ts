@@ -62,6 +62,14 @@ function getCompressionLevel(config: Config): number {
   return Math.max(0, Math.min(9, config.imageProcessing.compressionLevel))
 }
 
+/**
+ * 输出限边：长边超过 `imageProcessing.maxSize` 时等比缩小，0 表示不限制。
+ */
+function getMaxSize(config: Config): number {
+  const value = Number(config.imageProcessing.maxSize)
+  return Number.isFinite(value) && value >= 0 ? value : 2560
+}
+
 export async function processImage(
   ctx: Context,
   imageBuffer: Buffer,
@@ -110,10 +118,20 @@ export async function processImage(
       processedImage = confused
     }
 
+    // 输出限边：避免长边过大的图片输出体积/内存过高
+    const maxSize = getMaxSize(config)
+    const longestSide = Math.max(processedImage.width, processedImage.height)
+    let outputImage = processedImage
+    if (maxSize > 0 && longestSide > maxSize) {
+      const resized = processedImage.resize(maxSize / longestSide)
+      intermediateImages.push(resized)
+      outputImage = resized
+    }
+
     const level = getCompressionLevel(config)
     const out = config.imageProcessing.compress
-      ? processedImage.writeToBuffer(".webp", { Q: 100 - level * 8 })
-      : processedImage.writeToBuffer(".png", { compression: level })
+      ? outputImage.writeToBuffer(".webp", { Q: 100 - level * 8 })
+      : outputImage.writeToBuffer(".png", { compression: level })
     return Buffer.from(out)
   } catch (error) {
     ctx.logger("pixluna").warn("图片处理失败")

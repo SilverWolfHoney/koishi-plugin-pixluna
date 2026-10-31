@@ -1,7 +1,7 @@
 {
-  "name": "koishi-plugin-pixluna",
-  "description": "比较新的涩图插件（？",
-  "version": "2.4.0",
+  "name": "@silverwolfhoney/koishi-plugin-pixluna",
+  "description": "【非官方修改版】基于 koishi-plugin-pixluna 2.4.0：R18 兜底守卫 + 输出限边",
+  "version": "2.4.0-patched.1",
   "main": "lib/index.cjs",
   "module": "lib/index.mjs",
   "types": "lib/index.d.ts",
@@ -20,11 +20,12 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib"
+    "lib",
+    "PATCHES.md"
   ],
   "scripts": {
     "build": "tsdown",
-    "publish": "yarn npm publish",
+    "publish": "npm publish",
     "lint": "oxlint",
     "lint-fix": "oxlint --fix && oxfmt",
     "format": "oxfmt",
@@ -32,17 +33,19 @@
     "test": "vitest run"
   },
   "license": "MPL-2.0",
-  "homepage": "https://github.com/PixLunaLab/pixluna",
+  "author": "Original: PixLunaLab <https://github.com/PixLunaLab/pixluna>; modifications: silverwolfhoney",
+  "homepage": "https://github.com/silverwolfhoney/koishi-plugin-pixluna",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PixLunaLab/pixluna"
+    "url": "git+https://github.com/silverwolfhoney/koishi-plugin-pixluna"
   },
   "keywords": [
     "pixiv",
     "koishi",
     "plugin",
     "色图",
-    "pixluna"
+    "pixluna",
+    "patched"
   ],
   "peerDependencies": {
     "@koishijs/plugin-proxy-agent": "^0.3.3",
@@ -62,7 +65,7 @@
   },
   "koishi": {
     "description": {
-      "zh": "比较新的涩图插件（？"
+      "zh": "【非官方修改版】基于 koishi-plugin-pixluna 2.4.0：R18 兜底守卫 + 输出限边"
     }
   },
   "dependencies": {

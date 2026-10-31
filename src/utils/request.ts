@@ -1,12 +1,20 @@
 import type { Context } from "koishi"
 import type { GeneralImageData, ImageMetaData, SourceProvider } from "./type"
 import { processImage, detectImageFormat } from "./imageProcessing"
+import { shouldRejectR18 } from "./r18Guard"
 import { getProvider } from "../providers"
 import type {} from "@koishijs/plugin-proxy-agent"
 import type Config from "../config"
 
 export const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+
+/** 疑似 R18 内容的重试次数（isR18=true 时只取一次） */
+const R18_GUARD_TRIES = 5
+/** 命中守卫后重试的间隔（毫秒） */
+const R18_GUARD_RETRY_DELAY = 300
+/** 原图超过此体积时强制走图片处理，避免大图直发超时 */
+const FORCE_PROCESS_BYTES = 6 * 1024 * 1024
 
 export async function fetchImageBuffer(
   ctx: Context,
@@ -47,23 +55,45 @@ export async function getRemoteImage(
   }
 > {
   const provider = getProvider(ctx, config, specificProvider)
-  const r18 = config.isR18 && Math.random() < config.r18P
-  const metadata = await provider.getMetaData(
-    { context: ctx },
-    {
-      r18,
-      excludeAI: config.excludeAI,
-      tag: tag?.trim() || undefined,
-      proxy: config.baseUrl || undefined
+  const tries = config.isR18 === true ? 1 : R18_GUARD_TRIES
+  let chosen: ImageMetaData | undefined
+
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const r18 = config.isR18 && Math.random() < config.r18P
+    const metadata = await provider.getMetaData(
+      { context: ctx },
+      {
+        r18,
+        excludeAI: config.excludeAI,
+        tag: tag?.trim() || undefined,
+        proxy: config.baseUrl || undefined
+      }
+    )
+    if (metadata.status === "error") {
+      throw metadata.data instanceof Error ? metadata.data : new Error("图源未返回符合条件的图片")
     }
-  )
-  if (metadata.status === "error") {
-    throw metadata.data instanceof Error ? metadata.data : new Error("图源未返回符合条件的图片")
+
+    const raw = metadata.data.raw
+    const rejected = shouldRejectR18(raw, config) || (!r18 && raw.r18)
+    if (!rejected) {
+      chosen = metadata.data
+      break
+    }
+    if (attempt + 1 < tries) {
+      await new Promise((resolve) => setTimeout(resolve, R18_GUARD_RETRY_DELAY))
+    }
   }
-  if ((!r18 && metadata.data.raw.r18) || (config.excludeAI && metadata.data.raw.aiType === 2)) {
+
+  if (!chosen) {
+    ctx
+      .logger("pixluna")
+      .warn("[pixluna-guard] 重试后仍未拿到合规图片，已拦截疑似 R18 内容")
+    throw new Error("已拦截疑似 R18 图片，请稍后重试")
+  }
+  if (config.excludeAI && chosen.raw.aiType === 2) {
     throw new Error("图源返回的图片不符合内容过滤设置")
   }
-  return downloadImage(ctx, config, metadata.data, provider)
+  return downloadImage(ctx, config, chosen, provider)
 }
 
 export async function downloadImage(
@@ -78,7 +108,8 @@ export async function downloadImage(
   const needsProcessing =
     config.imageProcessing.isFlip ||
     config.imageProcessing.confusion ||
-    (config.imageProcessing.compress && !hasRegular)
+    (config.imageProcessing.compress && !hasRegular) ||
+    original.byteLength >= FORCE_PROCESS_BYTES
   let data: Buffer = original
   let resultMimeType = mimeType
   if (needsProcessing) {

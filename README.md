@@ -1,10 +1,20 @@
+> **⚠️ 这是非官方修改版（fork），不是原版。**
+>
+> - 基于 [PixLunaLab/pixluna](https://github.com/PixLunaLab/pixluna) 的
+>   [`koishi-plugin-pixluna@2.4.0`](https://www.npmjs.com/package/koishi-plugin-pixluna)（MPL-2.0）修改而来，
+>   基线 commit `454e8d1`
+> - 改动见 [`PATCHES.md`](./PATCHES.md)：**R18 兜底守卫**、**输出限边 `maxSize`**、**大图强制处理**
+> - 修改版以 MPL-2.0 同许可发布；原版版权归 PixLunaLab 所有，原始 `LICENSE` 保留
+> - 日常请优先使用原版 [`koishi-plugin-pixluna`](https://www.npmjs.com/package/koishi-plugin-pixluna)，
+>   本包仅用于需要上述补丁的场景
+
 <div align="center">
 
 <img src="./images/Image_1727599920514.png">
 
 <i>多图源整合式涩图插件！（正在开发中）</i>
 
-[![npm](https://img.shields.io/npm/v/koishi-plugin-pixluna?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-pixluna)
+[![npm](https://img.shields.io/npm/v/@silverwolfhoney/koishi-plugin-pixluna?style=flat-square)](https://www.npmjs.com/package/@silverwolfhoney/koishi-plugin-pixluna)
 
 </div>
 
