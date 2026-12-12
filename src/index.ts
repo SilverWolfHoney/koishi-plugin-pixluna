@@ -7,6 +7,7 @@ import { render } from "./utils/renderer"
 import { resolveProvider } from "./utils/providerRegistry"
 import { createAtMessage, sendImageMessages } from "./utils/messageBuilder"
 import { registerCommand } from "./command"
+import { setupChannelPush } from "./channelPush"
 // Use Koishi's Node CJS entry in both bundles; its ESM loader fails on current Node.
 const { Logger } = require("koishi") as typeof Koishi
 
@@ -50,6 +51,7 @@ export function apply(ctx: Context, config: Config) {
     })
 
   registerCommand(ctx, config)
+  setupChannelPush(ctx, config)
 }
 
 export * from "./config"

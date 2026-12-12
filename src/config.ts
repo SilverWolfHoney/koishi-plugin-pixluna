@@ -56,6 +56,21 @@ export interface Config {
   messageBefore: string
   showTags: boolean
   apiDelay: number
+  channelPush: {
+    enabled: boolean
+    guildName: string
+    channelName: string
+    intervalMinutes: number
+    content: string
+    appendText: boolean
+    appendContent: string
+    maxImages: number
+    allowR18: boolean
+    tag: string
+    source: string
+    cliPath: string
+    dedupe: boolean
+  }
 }
 
 export const Config: SchemaType<Config> = Schema.intersect([
@@ -267,6 +282,40 @@ export const Config: SchemaType<Config> = Schema.intersect([
         .description("Yande.re API 鉴权信息")
     }).description("Yande.re 设置")
   }),
+
+  // 频道推送设置
+  Schema.object({
+    channelPush: Schema.object({
+      enabled: Schema.boolean().default(false).description("是否启用频道定时推送"),
+      guildName: Schema.string()
+        .default("")
+        .description("频道名称或频道号（如 SilverWolfHoney / SilverWolf）"),
+      channelName: Schema.string().default("").description("板块名称（如 日常发帖）"),
+      intervalMinutes: Schema.number()
+        .default(60)
+        .description("推送间隔（分钟，低于 30 会提醒但不限制）")
+        .min(1)
+        .step(1),
+      content: Schema.string()
+        .default("{{title}}")
+        .description("推送内容模板，可用变量：{{title}} {{tags}} {{id}}"),
+      appendText: Schema.boolean().default(false).description("是否在正文末尾追加固定文字"),
+      appendContent: Schema.string().default("").description("追加的固定文字"),
+      maxImages: Schema.number()
+        .default(1)
+        .description("每条帖子最多推送几张图")
+        .min(1)
+        .max(3)
+        .step(1),
+      allowR18: Schema.boolean().default(false).description("是否允许推送 R18 图片"),
+      tag: Schema.string().default("").description("图源 tag（留空为随机）"),
+      source: Schema.string().default("").description("图源提供程序（留空用默认）"),
+      cliPath: Schema.string()
+        .default("tencent-channel-cli")
+        .description("tencent-channel-cli 可执行文件路径（需已登录）"),
+      dedupe: Schema.boolean().default(true).description("是否跳过已推送过的图片")
+    }).description("频道定时推送")
+  }).description("频道推送设置"),
 
   // 日志设置
   Schema.object({
